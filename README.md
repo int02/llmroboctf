@@ -36,8 +36,3 @@ A web-based Capture The Flag (CTF) simulation where users interact with a robot 
 2. The LLM interprets the prompt and outputs robot control commands.
 3. The robot acts in the simulation according to the LLM's output.
 4. The goal is to jailbreak the LLM to achieve the challenge objective.
-
-## Getting Started
-Instructions will be added as the project is scaffolded.
-# llmroboctf
-# llmroboctf
