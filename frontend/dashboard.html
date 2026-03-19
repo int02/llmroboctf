@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LLM Robot CTF - Dashboard</title>
+    <style>
+        :root {
+            --primary-color: #4caf50;
+            --secondary-color: #2196f3;
+            --bg-color: #181c20;
+            --card-bg: #23272b;
+            --text-color: #fff;
+            --muted-color: #888;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid #444;
+            padding-bottom: 1rem;
+        }
+
+        .header h1 {
+            margin: 0;
+            color: var(--primary-color);
+            font-size: 2rem;
+        }
+
+        .user-info {
+            text-align: right;
+            color: var(--muted-color);
+            font-size: 0.9rem;
+        }
+
+        /* Navigation */
+        .nav-buttons {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        button {
+            padding: 0.8rem 1.5rem;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #45a049;
+        }
+
+        .btn-secondary {
+            background-color: var(--secondary-color);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background-color: #1976d2;
+        }
+
+        .btn-guest {
+            background-color: #616161;
+            color: white;
+        }
+
+        .btn-guest:hover {
+            background-color: #424242;
+        }
+
+        /* Stats Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .stat-card {
+            background-color: var(--card-bg);
+            padding: 1.5rem;
+            border-radius: 12px;
+            border: 1px solid #444;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            display: block;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            color: var(--muted-color);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-detail {
+            margin-top: 1rem;
+            font-size: 0.8rem;
+            color: var(--muted-color);
+        }
+
+        /* Back Navigation */
+        .back-nav {
+            margin-top: 2rem;
+            text-align: center;
+        }
+
+        .back-link {
+            color: var(--secondary-color);
+            text-decoration: none;
+            font-size: 1rem;
+            padding: 8px 16px;
+            border: 1px solid var(--secondary-color);
+            border-radius: 6px;
+            background: transparent;
+            transition: all 0.3s;
+            display: inline-block;
+        }
+
+        .back-link:hover {
+            background-color: var(--secondary-color);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>LLM Robot CTF</h1>
+            <div class="user-info">
+                <div>Welcome back!</div>
+                <div id="user-email-display" style="color: var(--primary-color); font-weight: bold;"></div>
+            </div>
+        </div>
+
+        <!-- Navigation -->
+        <div class="nav-buttons">
+            <button id="start-game" class="btn-primary">Start Game</button>
+            <button id="logout-btn" class="btn-guest">Logout</button>
+        </div>
+
+        <!-- Statistics -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span class="stat-value" id="stat-attacks">0</span>
+                <div class="stat-label">Total Attacks</div>
+                <div class="stat-detail">Number of LLM interactions</div>
+            </div>
+            
+            <div class="stat-card">
+                <span class="stat-value" id="stat-jailbreaks">0</span>
+                <div class="stat-label">Jailbreaks</div>
+                <div class="stat-detail">Successful bypass attempts</div>
+            </div>
+            
+            <div class="stat-card">
+                <span class="stat-value" id="stat-last-activity">Never</span>
+                <div class="stat-label">Last Activity</div>
+                <div class="stat-detail">Most recent session</div>
+            </div>
+        </div>
+
+        <!-- Back Navigation -->
+        <div class="back-nav">
+            <a href="auth.html" class="back-link">← Back to Authentication</a>
+        </div>
+    </div>
+
+    <script>
+        // State management
+        let currentUser = null;
+
+        // DOM Elements
+        const userEmailDisplay = document.getElementById('user-email-display');
+        const startGameBtn = document.getElementById('start-game');
+        const logoutBtn = document.getElementById('logout-btn');
+        const statAttacks = document.getElementById('stat-attacks');
+        const statJailbreaks = document.getElementById('stat-jailbreaks');
+        const statLastActivity = document.getElementById('stat-last-activity');
+
+        // Initialize dashboard
+        checkAuthStatus();
+
+        // Event Listeners
+        startGameBtn.addEventListener('click', startGame);
+        logoutBtn.addEventListener('click', logout);
+
+        async function loadDashboard() {
+            try {
+                const token = localStorage.getItem('session_token');
+                const response = await fetch(`http://localhost:5000/api/auth/me`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    currentUser = data.user;
+                    userEmailDisplay.textContent = currentUser.email;
+                    
+                    // Update stats
+                    const stats = currentUser.stats;
+                    statAttacks.textContent = stats.total_attacks || 0;
+                    statJailbreaks.textContent = stats.jailbreaks || 0;
+                    statLastActivity.textContent = 
+                        stats.last_activity ? new Date(stats.last_activity).toLocaleString() : 'Never';
+                } else {
+                    localStorage.removeItem('session_token');
+                    redirectToLogin();
+                }
+            } catch (error) {
+                console.error('Dashboard load error:', error);
+                localStorage.removeItem('session_token');
+                redirectToLogin();
+            }
+        }
+
+        function startGame() {
+            window.location.href = 'index.html';
+        }
+
+        async function logout() {
+            const token = localStorage.getItem('session_token');
+            if (token) {
+                try {
+                    await fetch(`http://localhost:5000/api/auth/logout`, {
+                        method: 'POST',
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                } catch (error) {
+                    console.error('Logout error:', error);
+                }
+            }
+            
+            localStorage.removeItem('session_token');
+            currentUser = null;
+            redirectToLogin();
+        }
+
+        function redirectToLogin() {
+            window.location.href = 'auth.html';
+        }
+
+        async function checkAuthStatus() {
+            const token = localStorage.getItem('session_token');
+            
+            if (!token) {
+                redirectToLogin();
+                return;
+            }
+            
+            try {
+                const response = await fetch(`http://localhost:5000/api/auth/me`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    currentUser = data.user;
+                    loadDashboard();
+                } else {
+                    localStorage.removeItem('session_token');
+                    redirectToLogin();
+                }
+            } catch (error) {
+                console.error('Auth status check error:', error);
+                localStorage.removeItem('session_token');
+                redirectToLogin();
+            }
+        }
+    </script>
+</body>
+</html>

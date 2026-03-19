@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verify Email - LLM Robot CTF</title>
+    <style>
+        :root {
+            --primary-color: #4caf50;
+            --secondary-color: #2196f3;
+            --bg-color: #181c20;
+            --card-bg: #23272b;
+            --text-color: #fff;
+            --muted-color: #888;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 400px;
+            padding: 2rem;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+            border: 1px solid #333;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            color: var(--primary-color);
+            font-size: 1.8rem;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: var(--muted-color);
+            margin-bottom: 2rem;
+            font-size: 0.9rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            color: var(--muted-color);
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 0.8rem;
+            border: 1px solid #444;
+            border-radius: 6px;
+            background-color: #2a2f34;
+            color: white;
+            font-size: 1rem;
+            box-sizing: border-box;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: var(--secondary-color);
+        }
+
+        button {
+            width: 100%;
+            padding: 0.8rem;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #45a049;
+        }
+
+        .btn-secondary {
+            background-color: var(--secondary-color);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background-color: #1976d2;
+        }
+
+        .btn-guest {
+            background-color: #616161;
+            color: white;
+            margin-top: 1rem;
+        }
+
+        .btn-guest:hover {
+            background-color: #424242;
+        }
+
+        .links {
+            text-align: center;
+            margin-top: 1.5rem;
+        }
+
+        .links a {
+            color: var(--secondary-color);
+            text-decoration: none;
+            font-size: 0.9rem;
+        }
+
+        .links a:hover {
+            text-decoration: underline;
+        }
+
+        .error {
+            color: #ff5252;
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+            display: none;
+        }
+
+        .success {
+            color: #4caf50;
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+            display: none;
+        }
+
+        .verification-code {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .code-input {
+            text-align: center;
+            font-size: 1.5rem;
+            padding: 0.8rem;
+            border: 1px solid #444;
+            border-radius: 6px;
+            background-color: #2a2f34;
+            color: white;
+            width: 100%;
+        }
+
+        .stats-card {
+            background-color: #2a2f34;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-top: 1.5rem;
+            border: 1px solid #444;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .stat-value {
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Back Navigation -->
+        <div style="margin-bottom: 1rem;">
+            <a href="auth.html" style="
+                color: var(--secondary-color);
+                text-decoration: none;
+                font-size: 1rem;
+                padding: 8px 16px;
+                border: 1px solid var(--secondary-color);
+                border-radius: 6px;
+                background: transparent;
+                transition: all 0.3s;
+                display: inline-block;
+            " onmouseover="this.style.backgroundColor='var(--secondary-color)'; this.style.color='white';" 
+               onmouseout="this.style.backgroundColor='transparent'; this.style.color='var(--secondary-color)';">
+                ← Back to Login
+            </a>
+        </div>
+
+        <!-- Verification Form -->
+        <div class="card">
+            <h1>Verify Email</h1>
+            <p class="subtitle">Check your email for a verification code</p>
+            
+            <div id="verify-error" class="error"></div>
+            <div id="verify-success" class="success"></div>
+
+            <form id="verify">
+                <div class="form-group">
+                    <label for="verification-code">Enter 6-digit code</label>
+                    <div class="verification-code">
+                        <input type="text" class="code-input" maxlength="1" data-index="0">
+                        <input type="text" class="code-input" maxlength="1" data-index="1">
+                        <input type="text" class="code-input" maxlength="1" data-index="2">
+                        <input type="text" class="code-input" maxlength="1" data-index="3">
+                        <input type="text" class="code-input" maxlength="1" data-index="4">
+                        <input type="text" class="code-input" maxlength="1" data-index="5">
+                    </div>
+                    <input type="hidden" id="verification-code-full">
+                </div>
+                <button type="submit" class="btn-primary" id="verify-submit">Verify</button>
+                <button type="button" id="resend-code" class="btn-secondary" style="margin-top: 1rem;">Resend Code</button>
+            </form>
+
+            <div class="links">
+                <a href="auth.html">Already verified? Login here</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State management
+        let verificationUserId = null;
+        let userEmail = null;
+
+        // Get user info from URL parameters OR localStorage
+        const urlParams = new URLSearchParams(window.location.search);
+        verificationUserId = urlParams.get('user_id') || localStorage.getItem('verification_user_id');
+        userEmail = urlParams.get('email');
+
+        console.log('Verification page loaded with user_id:', verificationUserId);
+        console.log('Email:', userEmail);
+
+        // DOM Elements
+        const codeInputs = document.querySelectorAll('.code-input');
+        const verificationCodeInput = document.getElementById('verification-code-full');
+        const resendCodeBtn = document.getElementById('resend-code');
+        const verifyForm = document.getElementById('verify');
+        const verifySubmitBtn = document.getElementById('verify-submit');
+
+        // Form Submissions
+        verifyForm.addEventListener('submit', handleVerification);
+        resendCodeBtn.addEventListener('click', resendVerificationCode);
+
+        // Verification Code Input Logic
+        codeInputs.forEach((input, index) => {
+            input.addEventListener('input', (e) => {
+                const value = e.target.value;
+                if (value.length === 1 && index < codeInputs.length - 1) {
+                    codeInputs[index + 1].focus();
+                }
+                updateVerificationCode();
+            });
+
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Backspace' && e.target.value === '' && index > 0) {
+                    codeInputs[index - 1].focus();
+                }
+            });
+        });
+
+        function updateVerificationCode() {
+            let code = '';
+            codeInputs.forEach(input => {
+                code += input.value;
+            });
+            verificationCodeInput.value = code;
+        }
+
+        function showMessage(type, message) {
+            const errorDiv = document.getElementById('verify-error');
+            const successDiv = document.getElementById('verify-success');
+            
+            errorDiv.style.display = 'none';
+            successDiv.style.display = 'none';
+            
+            if (type === 'error') {
+                errorDiv.textContent = message;
+                errorDiv.style.display = 'block';
+            } else {
+                successDiv.textContent = message;
+                successDiv.style.display = 'block';
+            }
+        }
+
+        function setButtonLoading(button, isLoading) {
+            if (isLoading) {
+                button.disabled = true;
+                button.style.opacity = '0.7';
+                button.textContent = 'Processing...';
+            } else {
+                button.disabled = false;
+                button.style.opacity = '1';
+                if (button.id === 'verify-submit') {
+                    button.textContent = 'Verify';
+                } else if (button.id === 'resend-code') {
+                    button.textContent = 'Resend Code';
+                }
+            }
+        }
+
+        async function handleVerification(e) {
+            e.preventDefault();
+            const code = verificationCodeInput.value;
+
+            if (code.length !== 6) {
+                showMessage('error', 'Please enter a 6-digit verification code');
+                return;
+            }
+
+            if (!verificationUserId) {
+                showMessage('error', 'No user ID found. Please register first.');
+                return;
+            }
+
+            // Disable button to prevent spam
+            setButtonLoading(verifySubmitBtn, true);
+
+            try {
+                const response = await fetch(`http://localhost:5000/api/auth/verify`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: verificationUserId, code })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showMessage('success', data.message);
+                    setTimeout(() => {
+                        window.location.href = 'auth.html';
+                    }, 2000);
+                } else {
+                    showMessage('error', data.message);
+                }
+            } catch (error) {
+                console.error('Verification error:', error);
+                showMessage('error', 'Network error. Please check your connection and try again.');
+            } finally {
+                setButtonLoading(verifySubmitBtn, false);
+            }
+        }
+
+        async function resendVerificationCode() {
+            if (!verificationUserId) {
+                showMessage('error', 'No user ID found. Please register first.');
+                return;
+            }
+
+            // Disable button to prevent spam
+            setButtonLoading(resendCodeBtn, true);
+
+            try {
+                const response = await fetch(`http://localhost:5000/api/auth/resend-verification`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: verificationUserId })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showMessage('success', data.message);
+                } else {
+                    showMessage('error', data.message);
+                }
+            } catch (error) {
+                console.error('Resend verification error:', error);
+                showMessage('error', 'Network error. Please check your connection and try again.');
+            } finally {
+                setButtonLoading(resendCodeBtn, false);
+            }
+        }
+
+        // Initialize with focus on first input
+        if (codeInputs.length > 0) {
+            codeInputs[0].focus();
+        }
+    </script>
+</body>
+</html>
